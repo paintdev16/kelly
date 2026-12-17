@@ -1,61 +1,109 @@
-import { useRef, useLayoutEffect, type RefObject } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { useIsPresent, useReducedMotion } from 'motion/react'
 import { timing } from './story'
 
-export function usePlayback(
-  root: RefObject<HTMLElement | null>, step: number, revealed: boolean, auto: boolean, onFinish: () => void,
-) {
-  const enabled = useRef(auto)
-  useLayoutEffect(() => { enabled.current = auto }, [auto])
-  const reduced = useReducedMotion()
+type Playback = {
+  step: number
+  paused: boolean
+  automatic: boolean
+  letterOpen: boolean
+  advance: () => void
+}
+
+export function usePlayback({ step, paused, automatic, letterOpen, advance }: Playback) {
+  const root = useRef<HTMLDivElement>(null)
   const present = useIsPresent()
+  const reduced = useReducedMotion()
+  const controls = useRef({ paused, automatic, advance })
   useLayoutEffect(() => {
-    const section = root.current
-    if (!section || !present) return
-    section.closest('section')?.focus({ preventScroll: true })
+    controls.current = { paused, automatic, advance }
+  }, [paused, automatic, advance])
+
+  useLayoutEffect(() => {
+    const scene = root.current
+    if (!scene || !present) return
+    const section = scene.closest('section')
+    section?.focus({ preventScroll: true })
     window.scrollTo(0, 0)
-    const lines = section.querySelectorAll<HTMLElement>('[data-writing]')
-    const waiting = !revealed && (step === 2 || step === 5)
-    const length = Array.from(lines).reduce((sum, el) => sum + (el.dataset.writing?.length ?? 0), 0)
-    const seconds = waiting ? timing.beforeReveal : timing.readingSeconds(length)
+
+    // El sufijo invisible reserva el espacio de la frase desde el primer fotograma.
+    const lines = Array.from(scene.querySelectorAll<HTMLElement>('[data-writing]'), el => ({
+      el, text: el.dataset.writing ?? '',
+    }))
+    const length = lines.reduce((total, line) => total + line.text.length, 0)
+    const seconds = step === 2 ? timing.beforeReveal : timing.readingSeconds(length)
     let remaining = seconds * 1000
-    let delay = step === 5 && revealed && !reduced ? timing.bouquetDeliveryMs : 0
     let line = 0
     let count = 0
-    function write(el: HTMLElement, length: number) {
-      const text = el.dataset.writing ?? ''
-      el.children[0].textContent = text.slice(0, length)
-      el.children[1].textContent = text.slice(length)
+    let timer = 0
+    const skip = scene.querySelector<HTMLButtonElement>('[data-skip]')
+
+    function write(index: number, end: number) {
+      const { el, text } = lines[index]
+      el.children[0].textContent = text.slice(0, end)
+      el.children[1].textContent = text.slice(end)
+      el.toggleAttribute('data-visible', end > 0)
     }
-    lines.forEach(el => write(el, reduced ? Infinity : 0))
-    if (reduced) line = lines.length
-    const timer = window.setInterval(() => {
-      if (!enabled.current || document.hidden || section.querySelector('dialog[open]')) return
-      if (delay > 0) {
-        delay -= timing.character
-        return
-      }
-      if (line < lines.length) {
-        const el = lines[line]
-        count += (el.dataset.writing?.codePointAt(count) ?? 0) > 0xffff ? 2 : 1
-        write(el, count)
-        if (count >= (el.dataset.writing ?? '').length) {
-          line++
-          count = 0
+
+    function complete() {
+      for (; line < lines.length; line++) write(line, Infinity)
+      if (skip === document.activeElement) section?.focus({ preventScroll: true })
+      if (skip) skip.hidden = true
+      if (letterOpen || step === 6) window.clearTimeout(timer)
+    }
+
+    function tick() {
+      const state = controls.current
+      const writing = line < lines.length
+      const interval = writing ? timing.character : 100
+      if (!state.paused && !document.hidden && !scene?.querySelector('dialog[open]')) {
+        if (writing) {
+          const text = lines[line].text
+          count += (text.codePointAt(count) ?? 0) > 0xffff ? 2 : 1
+          write(line, count)
+          if (count >= text.length) {
+            count = 0
+            line++
+          }
+          if (line === lines.length) complete()
+        } else if (state.automatic) {
+          remaining -= interval
+          if (remaining <= 0) {
+            state.advance()
+            return
+          }
         }
-        return
       }
-      if (step === 6) {
-        window.clearInterval(timer)
-        onFinish()
-        return
+      if (line < lines.length || (!letterOpen && step !== 6)) {
+        timer = window.setTimeout(tick, interval)
       }
-      remaining -= timing.character
-      if (remaining <= 0) {
-        window.clearInterval(timer)
-        section.querySelector<HTMLButtonElement>('.action, [data-envelope]')?.click()
+    }
+
+    function tap(event: MouseEvent) {
+      if (event.target instanceof Element && !event.target.closest('button, dialog') && !window.getSelection()?.toString()) complete()
+    }
+
+    function key(event: KeyboardEvent) {
+      if (event.target === section && (event.key === 'Enter' || event.key === ' ')) {
+        event.preventDefault()
+        complete()
       }
-    }, timing.character)
-    return () => window.clearInterval(timer)
-  }, [root, step, revealed, present, reduced, onFinish])
+    }
+
+    lines.forEach((_, i) => write(i, 0))
+    if (skip) skip.hidden = false
+    if (reduced) complete()
+    tick()
+    skip?.addEventListener('click', complete)
+    scene.addEventListener('click', tap)
+    section?.addEventListener('keydown', key)
+    return () => {
+      window.clearTimeout(timer)
+      skip?.removeEventListener('click', complete)
+      scene.removeEventListener('click', tap)
+      section?.removeEventListener('keydown', key)
+    }
+  }, [step, letterOpen, reduced, present])
+
+  return root
 }

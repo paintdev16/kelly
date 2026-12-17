@@ -1,4 +1,5 @@
 import { Grip, Palm } from './GivingHand'
+import { story } from './story'
 import './bouquet.css'
 
 // Orden de profundidad, desde las flores del fondo a las del primer plano.
@@ -67,6 +68,12 @@ function Materials() {
         <path d="M-46 -77 Q-37 -101 -19 -94 C-3 -91 4 -106 22 -94 Q5 -100 -9 -89 C-25 -80 -32 -99 -46 -77Z" fill="#fff9ef" opacity=".58"/>
         <path d="M-34 -82 Q-31 -55 -10 -33 Q-32 -48 -34 -82 M3 -90 Q18 -73 5 -50 Q14 -73 3 -90" fill="#fff" opacity=".19"/>
       </g>
+      <g id="pollen">
+        {Array.from({ length: 19 }, (_, i) => (
+          <ellipse key={i} transform={`rotate(${i * 137.5})`} cy={-4 * Math.sqrt(i)}
+            rx="3" ry="4.2" fill={i % 3 ? '#ffce51' : '#fff4ae'}/>
+        ))}
+      </g>
       <g id="leaf">
         <path fill="url(#jade)" d="M0 0 C-27 -18 -23 -50 -5 -75 C12 -65 35 -30 0 0"/>
         <path d="M0 0 Q4 -32 -5 -72" stroke="#d8ecb4" opacity=".55" fill="none"/>
@@ -87,28 +94,27 @@ function Materials() {
 
 type Kind = keyof typeof petals
 
-function Blossom({ kind }: { kind: Kind }) {
+function Blossom({ kind, delay }: { kind: Kind; delay: number }) {
   const layers = kind === 'lilac' ? [6, 5] : kind === 'cream' ? [9, 8, 7, 6, 5] : [8, 7, 6, 5]
   const shrink = kind === 'lilac' ? .71 : .76
   return (
-    <g>
+    <g className="blossom" style={{ animationDelay: `${delay}ms` }}>
       <ellipse cy="10" rx="117" ry="112" fill="url(#shade)"/>
       {layers.map((count, layer) => (
         <g key={layer} transform={`rotate(${layer * 79}) scale(${shrink ** layer})`}>
-          {Array.from({ length: count }, (_, i) => (
-            <g key={i} transform={`rotate(${i * 360 / count}) scale(${8 / count} ${.95 + .06 * Math.sin(i * 5 + layer)})`}>
-              <use href="#petal" fill={`url(#${kind})`}/>
-              <use href="#petal-detail"/>
-            </g>
-          ))}
+          <g className="petal-layer" style={{ animationDelay: `${delay + layer * 95}ms` }}>
+            {Array.from({ length: count }, (_, i) => (
+              <g key={i} transform={`rotate(${i * 360 / count}) scale(${8 / count} ${.95 + .06 * Math.sin(i * 5 + layer)})`}>
+                <use href="#petal" fill={`url(#${kind})`}/>
+                <use href="#petal-detail"/>
+              </g>
+            ))}
+          </g>
         </g>
       ))}
-      <g>
+      <g className="flower-center" style={{ animationDelay: `${delay + 380}ms` }}>
         <circle r="18" fill={petals[kind][0]}/>
-        {Array.from({ length: 19 }, (_, i) => (
-          <ellipse key={i} transform={`rotate(${i * 137.5})`} cy={-4 * Math.sqrt(i)}
-            rx="3" ry="4.2" fill={i % 3 ? '#ffce51' : '#fff4ae'}/>
-        ))}
+        <use href="#pollen"/>
       </g>
       <circle r="95" fill="url(#daylight)"/>
     </g>
@@ -128,13 +134,15 @@ function Greenery() {
           {[18,32,48,64].map(angle => (
             <use key={angle} href="#leaf" transform={`translate(0 397) rotate(${angle}) scale(1.15 2.3)`}/>
           ))}
-          {[[70,115,26],[135,139,17],[165,156,52],[203,214,26],[203,217,65],
-            [192,265,95],[155,289,112],[110,312,136],[72,324,108],[44,336,149]].map(([x,y,angle]) => (
-            <use key={y} href="#leaf" transform={`translate(${x} ${y}) rotate(${angle})`}/>
-          ))}
-          <use href="#sprig" transform="translate(90 185) rotate(16)"/>
-          <use href="#sprig" transform="translate(142 235) rotate(46)"/>
-          <use href="#sprig" transform="translate(94 343) rotate(78) scale(.8)"/>
+          <g className="leaf-fan" style={{ animationDelay: side === 1 ? '.7s' : '.9s' }}>
+            {[[70,115,26],[135,139,17],[165,156,52],[203,214,26],[203,217,65],
+              [192,265,95],[155,289,112],[110,312,136],[72,324,108],[44,336,149]].map(([x,y,angle]) => (
+              <use key={y} href="#leaf" transform={`translate(${x} ${y}) rotate(${angle})`}/>
+            ))}
+            <use href="#sprig" transform="translate(90 185) rotate(16)"/>
+            <use href="#sprig" transform="translate(142 235) rotate(46)"/>
+            <use href="#sprig" transform="translate(94 343) rotate(78) scale(.8)"/>
+          </g>
         </g>
       ))}
     </g>
@@ -147,10 +155,12 @@ function Ribbon() {
       {[1, -1].map(side => (
         <g key={side} transform={`scale(${side} 1) rotate(${side * 4})`}>
           <path className="ribbon-tail" d="M-7 1 C35 15 25 64 119 84 L83 89 78 111 Q17 72 -7 1" stroke="#ffc9cc" strokeWidth=".8"/>
-          <path d="M0 0 C77 -74 131 -45 106 10 Q90 38 0 7Z" stroke="#ffb8c0"/>
-          <path d="M11 6 Q126 -35 101 13 Q83 32 11 6" fill="#74183e"/>
-          <path d="M11 6 Q108 -13 101 13 Q75 28 11 6"/>
-          <path d="M8 0 Q72 -42 102 -39 Q70 -37 8 0" fill="#ffe4df"/>
+          <g className="ribbon-loop">
+            <path d="M0 0 C77 -74 131 -45 106 10 Q90 38 0 7Z" stroke="#ffb8c0"/>
+            <path d="M11 6 Q126 -35 101 13 Q83 32 11 6" fill="#74183e"/>
+            <path d="M11 6 Q108 -13 101 13 Q75 28 11 6"/>
+            <path d="M8 0 Q72 -42 102 -39 Q70 -37 8 0" fill="#ffe4df"/>
+          </g>
         </g>
       ))}
       <rect x="-17" y="-17" width="34" height="37" rx="12" transform="rotate(-9)" stroke="#ffc8c6"/>
@@ -160,20 +170,28 @@ function Ribbon() {
 
 export default function Bouquet() {
   return (
-    <svg role="img" aria-label="Una mano sostiene un ramo de flores rosas, marfil y lavanda con un lazo de satén"
-      viewBox="0 0 560 530" className="bouquet pointer-events-none aspect-[56/53] w-[min(90vw,44dvh,440px)] max-w-full shrink-0 overflow-visible">
+    <svg role="img" aria-label={story.bouquetAlt}
+      viewBox="0 0 560 530" className="bouquet pointer-events-none aspect-[56/53] w-[min(87vw,37dvh,412px)] max-w-full shrink-0 overflow-visible">
       <Materials/>
       <Palm/>
       <g className="bouquet-stems drop-shadow-xl">
-        <Greenery/>
-        {flowers.map(([x,y,radius,kind,angle]) => (
-          <g key={x} transform={`translate(${x} ${y}) rotate(${angle}) scale(${radius / 100} ${radius / 108})`}>
-            <Blossom kind={kind}/>
-          </g>
-        ))}
+        <g className="bouquet-growth">
+          <Greenery/>
+          {flowers.map(([x,y,radius,kind,angle], i) => (
+            <g key={x} transform={`translate(${x} ${y}) rotate(${angle}) scale(${radius / 100} ${radius / 108})`}>
+              <Blossom kind={kind} delay={1050 + i * 145}/>
+            </g>
+          ))}
+        </g>
         <Ribbon/>
       </g>
       <Grip/>
+      <g transform="translate(440 242)">
+        <use className="loose-petal" href="#petal" fill="url(#rose)"/>
+      </g>
+      <g transform="translate(108 158) scale(-1 1)">
+        <use className="loose-petal" style={{ animationDelay: '4.25s' }} href="#petal" fill="url(#cream)"/>
+      </g>
     </svg>
   )
 }

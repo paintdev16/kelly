@@ -1,0 +1,143 @@
+.story-sky {
+  background: linear-gradient(#e6d5fb, #ffecf1 34%, #fff2db 64%, #ffc1c5);
+}
+
+.story-sky > div {
+  position: absolute;
+  inset: 0;
+  transition: opacity 1.15s ease;
+}
+
+/* En vertical, conservar las ramas y el horizonte sin estirar las flores. */
+.sky-landscape::before,
+.sky-landscape::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('/sky.jpg') top center / 135% auto no-repeat;
+  mask-image: linear-gradient(#000 12%, transparent min(42%, 66vw));
+}
+.sky-landscape::after {
+  background-position: bottom center;
+  background-size: 158% auto;
+  mask-image: linear-gradient(to top, #000 10%, transparent min(50%, 75vw));
+}
+
+@media (min-aspect-ratio: 5/4) {
+  .sky-landscape { background: url('/sky.jpg') center / 100% 100% no-repeat }
+  .sky-landscape::before, .sky-landscape::after { content: none }
+}
+
+.story-sky .sky-haze {
+  background: radial-gradient(ellipse, #fff9f1ca 15%, transparent 72%);
+  transition: background-color 1s ease, opacity 1s ease;
+}
+[data-scene="1"] .sky-haze { background-color: #ede2ff52 }
+[data-scene="2"] .sky-haze { background-color: #fff0cf5c }
+[data-scene="3"] .sky-haze { background-color: #cbdcff33 }
+[data-scene="4"] .sky-haze { background-color: #ffc4cf47 }
+
+.sky-dawn {
+  opacity: 0;
+  background: radial-gradient(circle at 67% 84%, #fffde7 1.8vmin, #ffde9b99 7vmin, transparent 33vmin);
+}
+[data-scene="0"] .sky-dawn { opacity: 1 }
+
+.sky-evening {
+  opacity: 0;
+  background: linear-gradient(#2b1c4fec, #572653f2 65%, #682853d9);
+}
+:is([data-scene="5"], [data-scene="6"]) .sky-evening { opacity: 1 }
+
+.sky-night {
+  opacity: 0;
+  background:
+    radial-gradient(1px 1px at 10% 8%, #fff, transparent) 0 0 / 79px 103px,
+    radial-gradient(1.7px 1.7px at 72% 72%, #ffefc7, transparent) 0 0 / 181px 157px,
+    linear-gradient(#101735f5, #242652cf 62%, #50437e4a);
+}
+[data-scene="6"] .sky-night { opacity: 1 }
+
+.sky-moon {
+  position: absolute;
+  right: 10%;
+  top: 12%;
+  width: clamp(38px, 8vmin, 90px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 34%, #fffdf0, #ffedcc 64%, #fbd6b5);
+  box-shadow: 0 0 1em #ffe9c791, 0 0 4em 1em #ffefbe50;
+  transform: translateY(50%);
+  transition: transform 3.5s ease-out;
+}
+[data-scene="6"] .sky-moon { transform: none }
+.night-garden {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: min(31vw, 37vh);
+  opacity: .83;
+}
+.night-garden-right {
+  left: auto;
+  right: 0;
+  transform: scaleX(-1);
+  width: min(26vw, 32vh);
+}
+
+.sky-lights i, .sky-petals i {
+  position: absolute;
+  display: block;
+  border-radius: 50%;
+}
+.sky-lights i {
+  width: 3px;
+  height: 3px;
+  background: #fff;
+  box-shadow: 0 0 8px 3px #ffffffb0;
+}
+.sky-lights i:nth-child(3n) {
+  width: 9px;
+  height: 13px;
+  clip-path: polygon(50% 0, 62% 40%, 100% 50%, 62% 60%, 50% 100%, 38% 60%, 0 50%, 38% 40%);
+}
+[data-scene="1"] .sky-lights i { box-shadow: 0 0 8px 4px #fff, 0 0 18px 8px #ffd7b9 }
+[data-scene="6"] .sky-lights i:nth-child(odd) {
+  background: #fffbb9;
+  box-shadow: 0 0 6px 2px #ffefa6, 0 0 12px 4px #ffcc6399;
+}
+.sky-petals i {
+  top: -3%;
+  width: clamp(11px, 1.1vw, 18px);
+  aspect-ratio: 1.65;
+  border-radius: 85% 20% 75% 15%;
+  background: linear-gradient(145deg, #fff6ef, #ffa6c6 55%, #dd739a);
+}
+[data-scene="2"] .sky-petals { opacity: .3 }
+[data-scene="6"] .sky-petals { opacity: 0; visibility: hidden }
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-scene="0"] .sky-dawn { animation: sunrise 6s ease-out both }
+  .sky-lights i { animation: glow-drift ease-in-out infinite alternate }
+  .sky-petals i { animation: petal-fall linear infinite }
+  [data-scene="6"] .sky-petals i,
+  main[data-paused="true"] .story-sky * { animation-play-state: paused }
+}
+@media (prefers-reduced-motion: reduce) {
+  .story-sky *, .story-sky > div { transition: none }
+}
+
+@keyframes sunrise {
+  from { transform: translateY(4%); opacity: .45 }
+  to { transform: translateY(-5%); opacity: 1 }
+}
+@keyframes glow-drift {
+  0% { opacity: .12; transform: translate(-6px, 8px) scale(.65) }
+  42% { opacity: .96; transform: translate(8px, -12px) }
+  100% { opacity: .25; transform: translate(-12px, -30px) scale(.8) }
+}
+@keyframes petal-fall {
+  from { transform: translate(-4vw, 0) rotate(0) }
+  50% { transform: translate(3vw, 52vh) rotate(150deg) scaleY(.45) }
+  to { transform: translate(-3vw, 108vh) rotate(387deg) }
+}
