@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef } from 'react'
 import gsap from 'gsap'
 import { useReducedMotion } from 'motion/react'
 
-export function Envelope({ open, paused }: { open?: () => void; paused: boolean }) {
+export function Envelope({ open, paused, resume }: { resume: () => void; open?: () => void; paused: boolean }) {
   const ref = useRef<HTMLButtonElement>(null)
   const reduce = useReducedMotion()
   const timeline = useRef<gsap.core.Timeline | null>(null)
@@ -13,9 +13,10 @@ export function Envelope({ open, paused }: { open?: () => void; paused: boolean 
   function unfold() {
     const el = ref.current
     if (!open || !el) return
+    if (paused) resume()
     if (reduce) return open()
     el.disabled = true
-    timeline.current = gsap.timeline({ onComplete: open, paused })
+    timeline.current = gsap.timeline({ onComplete: open })
       .to(el, { rotation: 0, scale: 1.12, duration: .35 })
       .to('.seal', { scale: 0, duration: .25 })
       .to('.flap', { rotateX: 180, duration: .6, ease: 'power2.inOut' })

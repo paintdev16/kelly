@@ -1,0 +1,45 @@
+@media (prefers-reduced-motion: no-preference) {
+  .bouquet {
+    transform-origin: 50% 86%;
+    animation: deliver 1.65s both;
+  }
+  .bouquet .bouquet-stems {
+    /* El punto de giro queda entre el pulgar y los dedos. */
+    transform-origin: 280px 455px;
+    animation: sway-bouquet 6.8s 2.14s ease-in-out infinite;
+  }
+  .bouquet .ribbon-tail {
+    transform-origin: 0 0;
+    animation: flutter-silk 3.7s 2.32s ease-in-out infinite;
+  }
+  .bouquet g:nth-child(2) > .ribbon-tail {
+    animation-delay: 2.6s;
+    animation-direction: reverse;
+  }
+  main[data-paused="true"] :is(.bouquet, .bouquet *) {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes deliver {
+  0% {
+    transform: translate(calc(50vw + 58%), 10%) rotate(-9deg);
+    animation-timing-function: cubic-bezier(.28,.02,.17,1);
+  }
+  80% {
+    transform: translate(-1.5%, -2%) rotate(1.8deg);
+    animation-timing-function: ease-in-out;
+  }
+  100% { transform: translate(0) rotate(0) }
+}
+@keyframes sway-bouquet {
+  0%, 100% { transform: rotate(0) }
+  26% { transform: rotate(-1.8deg) }
+  61% { transform: rotate(1.35deg) }
+  83% { transform: rotate(-.65deg) }
+}
+@keyframes flutter-silk {
+  0%, 100% { transform: rotate(0) }
+  35% { transform: rotate(-5deg) }
+  73% { transform: rotate(3deg) }
+}
