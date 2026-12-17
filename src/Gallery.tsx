@@ -9,7 +9,7 @@ const ui = story.galleryUI
 const tilts = [-1.9, 1.2, -1]
 const captionStyle = "font-['Cormorant_Garamond'] text-lg leading-tight font-semibold text-balance md:text-xl"
 
-export default function Gallery() {
+export default function Gallery({ onZoom }: { onZoom: (open: boolean) => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const swipe = useRef<{ x: number; y: number } | null>(null)
   const [index, setIndex] = useState(0)
@@ -38,6 +38,7 @@ export default function Gallery() {
             onClick={() => {
               setIndex(i)
               dialog.current?.showModal()
+              onZoom(true)
             }}
           >
             <span className="relative size-[clamp(3.75rem,10dvh,6rem)] shrink-0 md:size-[min(24dvh,23vw,13rem)]">
@@ -64,7 +65,7 @@ export default function Gallery() {
           if (event.key === 'ArrowLeft') move(-1)
           if (event.key === 'ArrowRight') move(1)
         }}
-        onClose={() => { swipe.current = null }}
+        onClose={() => { swipe.current = null; onZoom(false) }}
       >
         <div className="relative bg-[#fffcf6] p-2">
           <button type="button" aria-label={ui.close} onClick={() => dialog.current?.close()}

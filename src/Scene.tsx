@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ArrowRight, FastForward, Flower2, MoonStar, RotateCcw, Sparkles, Sun, Sunrise } from 'lucide-react'
-import { motion, useReducedMotion } from 'motion/react'
+import { motion, useIsPresent, useReducedMotion } from 'motion/react'
 import Bouquet from './Bouquet'
 import Gallery from './Gallery'
 import { Writing } from './Writing'
@@ -35,12 +35,17 @@ function Admiration() {
 }
 
 export default function Scene({ step, paused, automatic, resume, next }: SceneProps) {
+  const present = useIsPresent()
+  const [zoomed, setZoomed] = useState(false)
   const [letterOpen, setLetterOpen] = useState(false)
   const [opening, setOpening] = useState(false)
   const reduced = useReducedMotion()
   const closed = step === 2 && !letterOpen
   const advance = closed ? () => setOpening(true) : next
-  const root = usePlayback({ step, paused, automatic, letterOpen, advance })
+  const root = usePlayback({
+    step, paused: paused || zoomed || (opening && !letterOpen),
+    automatic, letterOpen, present, advance,
+  })
   const label = step === 6 ? s.controls.restart : step === 1 ? s.controls.read : s.controls.next
 
   function content() {
@@ -69,7 +74,7 @@ export default function Scene({ step, paused, automatic, resume, next }: ScenePr
       </>
       case 3: return <>
         <h2><Writing>{s.gallery}</Writing></h2>
-        <Gallery/>
+        <Gallery onZoom={setZoomed}/>
       </>
       case 4: return <>
         <h2><Writing>{s.reasonsTitle}</Writing></h2>
@@ -90,7 +95,7 @@ export default function Scene({ step, paused, automatic, resume, next }: ScenePr
   }
 
   return (
-    <div ref={root} className="scene-body flex flex-col items-center">
+    <div ref={root} inert={!present} className="scene-body flex flex-col items-center">
       {content()}
       <div className="relative flex items-center justify-center">
         {!closed && (
